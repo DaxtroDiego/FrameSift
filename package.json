@@ -1,0 +1,14 @@
+{
+  "name": "framesift-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline frame pacing comparisons for Roblox Studio playtests",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test analyse.test.js",
+    "build": "node bundle.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

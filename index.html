@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameSift • Frame time analyser</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 42 36" width="39" height="34"><path fill="currentColor" d="M1 29V17h6v12zm10 0V8h6v21zm10 0V1h6v28zm10 0V12h6v17z"/></svg>FrameSift</div>
+<span class="local"><i></i> Local only</span><button id="guide">Studio setup ↗︎</button>
+</nav></header>
+<main>
+<section class="top">
+<div><div class="eyebrow">ROBLOX STUDIO &nbsp;/&nbsp; CLIENT</div><h1>Frame pacing</h1></div>
+<div class="actions"><button id="demo">Load demo</button><button id="csv">↓ &nbsp;Export CSV</button><button class="accent" id="load">＋ &nbsp;Import capture</button></div>
+</section>
+<div class="toolbar">
+<div class="track"><i></i><strong id="name">Sample run</strong><span id="demoFlag">DEMO</span></div>
+<button id="compare">＋ Compare</button><button id="swap" hidden>Swap</button><button id="clear" hidden>Remove comparison</button>
+<label class="target">Target <select id="target" aria-label="Target frame rate"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option><option>144</option><option>165</option><option>240</option></select> FPS</label>
+</div>
+<div class="stats" id="stats" aria-live="polite"></div>
+<section class="panel plot">
+<div class="row"><div><h2>Frame time <small>ms</small></h2><p id="subtitle"></p></div><div class="toggles"><button id="reset" hidden>Reset zoom</button><button id="copy">Copy report</button></div></div>
+<div class="legends"><span><i></i>Current</span><span id="reference" hidden></span><span class="threshold" id="budget"></span><span class="slow">Spike</span></div>
+<div id="chart"><canvas id="canvas" tabindex="0" role="img" aria-label="Frame time plot. Arrow keys move between frames. Select a spike below to inspect it."></canvas><div hidden id="tooltip"></div></div>
+<div class="hint" id="hint">Hover for timing · Click or drag to zoom · Arrow keys to inspect</div>
+</section>
+<div class="below">
+<section class="panel"><div class="row"><h2>Slowest frames</h2><span id="spikes"></span></div>
+<table><thead><tr><th>Frame</th><th>Start</th><th>Duration</th><th>Budget</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="empty" hidden>No frames took twice the target budget.</p></section>
+<section class="panel"><h2>Timing breakdown</h2><div id="bars"></div><p id="notes"></p></section>
+</div>
+<footer>FrameSift v0.1.0 &nbsp; · &nbsp; Independent tool for Roblox Studio &nbsp; · &nbsp; No uploads or tracking</footer>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+<form method="dialog"><button class="close" aria-label="Close">×</button></form>
+<h2 id="modalTitle">Import capture</h2>
+<div id="importer">
+<p>Paste the selected text from FrameSift in Studio, or choose a CSV, TXT or JSON file. The data stays on this device.</p>
+<label>Capture name<input id="label" maxlength="60" placeholder="e.g. Lobby after lighting change"></label>
+<label>Frame times in milliseconds<textarea id="input" rows="6" spellcheck="false" placeholder="ms&#10;16.24&#10;16.81&#10;34.22"></textarea></label>
+<input id="file" type="file" accept=".csv,.txt,.json">
+<p>Use one duration per line, a frame,ms CSV starting at frame 1, or a JSON number array. Up to 100,000 frames.</p>
+<p id="error" role="alert"></p><button class="accent" id="submit">Analyse capture</button>
+</div>
+<div id="help" hidden>
+<ol><li>Copy the recorder below. In Roblox Studio, add a <b>LocalScript</b> under <b>StarterPlayer → StarterPlayerScripts</b>. Replace its contents with the recorder.</li>
+<li>Press <b>Play</b>. Let the scene load, click <b>Record 10s</b> and walk a repeatable route.</li>
+<li>When the box appears, click inside it, select all and copy. Return here and choose <b>Import capture</b>.</li>
+<li>After changing one thing in Studio, repeat the route on the same device. Use <b>Compare</b> and <b>Swap</b> to compare the runs.</li></ol>
+<p>This measures client frame intervals, not a GPU or server profile. Use the MicroProfiler to investigate causes.</p>
+<textarea id="source" rows="5" aria-label="Studio recorder source" readonly>-- Place this LocalScript in StarterPlayer > StarterPlayerScripts, then press Play.
+-- No data leaves this Studio play test. Only client frame intervals are sampled.
+local RunService = game:GetService("RunService")
+if not RunService:IsStudio() or not RunService:IsClient() then
+    return
+end
+
+local player = game:GetService("Players").LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "FrameSift"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local button = Instance.new("TextButton")
+button.AnchorPoint = Vector2.new(1, 0)
+button.Position = UDim2.new(1, -12, 0, 12)
+button.Size = UDim2.fromOffset(228, 36)
+button.BackgroundColor3 = Color3.fromRGB(178, 253, 120)
+button.TextColor3 = Color3.fromRGB(16, 23, 24)
+button.Font = Enum.Font.GothamBold
+button.TextSize = 14
+button.Text = "FrameSift  /  Record 10s"
+button.Parent = gui
+Instance.new("UICorner", button)
+
+local box = Instance.new("TextBox")
+box.AnchorPoint = Vector2.new(1, 0)
+box.Position = UDim2.new(1, -12, 0, 54)
+box.Size = UDim2.fromOffset(228, 100)
+box.BackgroundColor3 = Color3.fromRGB(20, 26, 32)
+box.TextColor3 = Color3.fromRGB(243, 244, 246)
+box.Font = Enum.Font.Code
+box.TextSize = 13
+box.TextXAlignment = Enum.TextXAlignment.Left
+box.TextYAlignment = Enum.TextYAlignment.Top
+box.ClipsDescendants = true
+box.ClearTextOnFocus = false
+box.MultiLine = true
+box.Visible = false
+box.Parent = gui
+
+local recording = false
+local connection
+local samples = {}
+local elapsed = 0
+
+local function finish()
+    recording = false
+    connection:Disconnect()
+    local lines = {"ms"}
+    for _, seconds in ipairs(samples) do
+        table.insert(lines, string.format("%.3f", seconds * 1000))
+    end
+    box.Text = table.concat(lines, "\n")
+    box.Visible = true
+    button.Text = "Record again  /  " .. #samples .. " frames"
+    box:CaptureFocus()
+    box.CursorPosition = #box.Text + 1
+    box.SelectionStart = 1
+end
+
+button.Activated:Connect(function()
+    if recording then
+        if #samples > 0 then finish() end
+        return
+    end
+    box:ReleaseFocus()
+    box.Visible = false
+    table.clear(samples)
+    recording = true
+    elapsed = 0
+    button.Text = "Recording…  /  Stop"
+    local skipFirst = true
+    connection = RunService.PreRender:Connect(function(dt)
+        if skipFirst then
+            skipFirst = false
+            return
+        end
+        if dt &lt;= 0 then return end
+        elapsed += dt
+        table.insert(samples, dt)
+        -- Bound the size of the text copied from Studio at high refresh rates.
+        if elapsed >= 10 or #samples >= 1800 then finish() end
+    end)
+end)
+
+gui.Destroying:Connect(function()
+    if connection then connection:Disconnect() end
+end)
+</textarea><button id="getScript" class="accent">Copy recorder</button>
+</div>
+<div id="manual" hidden><p>Select and copy the report below.</p><textarea id="report" rows="10" readonly aria-label="Report"></textarea></div>
+</dialog><div role="status" id="notice" hidden></div>
+<script src="analyse.js"></script>
+<script src="app.js"></script>
+</body></html>
