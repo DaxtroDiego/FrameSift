@@ -8,6 +8,10 @@ Open the downloaded HTML file in a recent desktop browser. It includes the recor
 
 ![FrameSift showing a synthetic courtyard playtest, with eight slow frames highlighted](preview.png)
 
+## Help test the Studio recorder
+
+Try the [five-minute playtest](PLAYTEST.md) in a blank place. In particular, check that Studio copies the entire capture, even at high frame rates. [Share the results](https://github.com/DaxtroDiego/FrameSift/issues) with your OS, Studio version and both frame counts. A report that it works is useful too.
+
 ## Try a comparison in one minute
 
 The demo averages 62.9 FPS, but the slowest frame lasts 65 ms. Click **#324** to see it, then **Reset zoom**. Choose **Compare** and paste the following short synthetic run.
@@ -36,7 +40,7 @@ The recorder listens to [RunService.PreRender](https://create.roblox.com/docs/re
 
 - **Average FPS** divides frame count by total seconds. Averaging the reciprocals of individual frame times would overstate performance.
 - **P95** is the duration at rank `ceil(0.95 × frame count)` after sorting shortest first. For the demo, 95% of frames take at most 21.26 ms.
-- **Over budget** counts durations strictly above `1000 / target FPS`. A **spike** lasts at least twice that budget. Excess time sums only the part above budget. Very small differences around the threshold can change the count, especially with rounded samples or a frame cap.
+- **Over budget** counts durations strictly above `1000 / target FPS`. A **spike** lasts at least twice that budget. Excess time sums only the part above budget. The analyser rounds durations and each threshold independently to the nearest microsecond for classification, matching Studio export precision. At 60 FPS, 16.667 ms is on time and 33.333 ms is a spike. Percentiles, elapsed time and exports keep the original measurements.
 - **Differences** subtract comparison from current. A negative p95 difference means the foreground run has a shorter 95th percentile. Budget percentages are compared in percentage points.
 
 Intervals include scheduling and frame limiting. Studio can perform differently from a published experience. Use the [MicroProfiler](https://create.roblox.com/docs/performance-optimization/microprofiler) to investigate CPU or GPU causes. No server timings are measured.
@@ -57,6 +61,6 @@ Accepted formats are a column of milliseconds with an optional `ms` or `frame_ms
 
 Edit the browser files or the Luau recorder, then run `npm run build` to refresh the embedded recorder and standalone HTML. Run `npm test` for the analysis and CLI tests. See [Contributing](CONTRIBUTING.md) for the manual playtest checklist.
 
-**Status** · v0.1.0 preview. The dashboard has been exercised in Chromium. The recorder has been tested with simulated Luau events and still needs validation in Roblox Studio.
+**Status** · v0.1.1 preview. The dashboard has been exercised in Chromium. The recorder has been tested with simulated Luau events and still needs validation in Roblox Studio.
 
 **Project** · Published by [DaxtroDiego](https://github.com/DaxtroDiego) under the [MIT licence](LICENSE). OpenAI Codex wrote and tested the initial implementation at DaxtroDiego’s request. Independent project, unaffiliated with Roblox.

@@ -16,6 +16,17 @@ Start with a small, reproducible example. For a bug report, include the version,
 
 Work on a branch. Add a failing test before a bug fix where possible. Use Node 20 or newer. Run `npm test`, then `npm run build`. Include the refreshed HTML when changing the dashboard or recorder. Keep captures local and avoid adding tracking or dependencies. Explain any change in metric definitions with an example.
 
+## Run the optional recorder simulation
+
+In a development checkout on Node 22 or 24, run the following. The mock environment is a development tool. The analyser and recorder themselves need no external packages.
+
+```sh
+npm install --no-save --ignore-scripts --package-lock=false luau-web@1.5.1
+node recorder.test.mjs
+```
+
+This runs the actual Luau file with simulated frame events and checks the exported text in the JavaScript analyser. It cannot verify Roblox APIs, layout or clipboard behaviour. Follow [PLAYTEST.md](PLAYTEST.md) in Studio to check those.
+
 ## Manual checks before a release
 
 - Open FrameSift.html offline. Check that the demo shows 600 frames, 8 spikes at 60 FPS and a p95 of 21.26 ms.

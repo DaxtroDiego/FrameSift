@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const { analyse, parse, csv } = FrameSift;
+const { analyse, parse, csv, frameClass } = FrameSift;
 let current,
   reference,
   mode,
@@ -100,8 +100,9 @@ function refresh() {
     fixed(s.peak / s.budget) + "× budget",
     2,
   );
-  $("budget").textContent = fixed(s.budget, 2) + " ms budget";
-  $("spikes").textContent = s.spikes.length + " spikes";
+  $("budget").textContent = fixed(s.budget, 3) + " ms budget";
+  $("spikes").textContent =
+    s.spikes.length + (s.spikes.length === 1 ? " spike" : " spikes");
   $("rows").replaceChildren();
   $("empty").hidden = s.spikes.length !== 0;
   for (const spike of s.spikes.slice(0, 5)) {
@@ -136,10 +137,11 @@ function refresh() {
     const line = document.createElement("div"),
       fill = document.createElement("i");
     fill.style.width = (value / s.peak) * 100 + "%";
+    const status = frameClass(value, s.budget);
     fill.style.background =
-      value >= s.budget * 2
+      status === "spike"
         ? "var(--red)"
-        : value > s.budget
+        : status === "late"
           ? "#e0c393"
           : "var(--green)";
     line.append(fill);
@@ -150,7 +152,7 @@ function refresh() {
   }
   $("notes").textContent =
     "A spike takes at least twice the target budget (" +
-    fixed(s.budget * 2, 2) +
+    fixed(s.budget * 2, 3) +
     " ms). Frames over budget totalled " +
     fixed(s.excess, 1) +
     " ms of excess time. " +
@@ -266,7 +268,7 @@ function draw() {
       ctx.fillStyle = grad;
       ctx.fill(path);
       for (const [px, v] of points)
-        if (v.max >= s.budget * 2) {
+        if (frameClass(v.max, s.budget) === "spike") {
           ctx.fillStyle = "#ff936e";
           ctx.beginPath();
           ctx.arc(px, y(v.max), 3.7, 0, Math.PI * 2);
@@ -458,7 +460,8 @@ function report(run) {
     fixed(s.overPct) +
       "% over budget | " +
       s.spikes.length +
-      " spikes (at least twice the budget)",
+      (s.spikes.length === 1 ? " spike" : " spikes") +
+      " (at least twice the budget)",
   ].join("\n");
 }
 async function copyText(source, element) {
@@ -481,7 +484,7 @@ async function copyText(source, element) {
 }
 $("copy").onclick = () =>
   copyText(
-    "FrameSift 0.1.0\n" +
+    "FrameSift 0.1.1\n" +
       report(current) +
       (reference ? "\n\nCompared with\n" + report(reference) : ""),
   );

@@ -91,3 +91,34 @@ test("CLI allows equality and reports a measurement without a limit", () => {
   assert.equal(result.passed, null);
   assert.equal(check(file, 60, result.p95).passed, true);
 });
+
+test("the Studio recorder's three decimal places preserve budget boundaries", () => {
+  for (const target of [30, 45, 60, 90, 120, 144, 165, 240]) {
+    const ms = (1000 / target).toFixed(3);
+    const double = (2000 / target).toFixed(3);
+    const result = analyse(parse(["ms", ms, ms, double].join("\n")), target);
+    assert.equal(result.over, 1, "late frames at " + target);
+    assert.deepEqual(
+      result.spikes.map((x) => x.frame),
+      [3],
+      "spikes at " + target,
+    );
+  }
+});
+test("distinguish adjacent microseconds around 60 FPS boundaries", () => {
+  const result = analyse([16.666, 16.667, 16.668, 33.332, 33.333, 33.334], 60);
+  assert.equal(result.over, 4);
+  assert.deepEqual(
+    result.spikes.map((x) => x.frame),
+    [6, 5],
+  );
+  assert.equal(result.p50, 16.668);
+});
+test("keep sub-microsecond data in percentiles, elapsed time and CSV", () => {
+  const frames = [16.6669, 16.6671];
+  const result = analyse(frames, 60);
+  assert.equal(result.over, 0);
+  assert.equal(result.p95, 16.6671);
+  assert.equal(result.elapsed, frames[0] + frames[1]);
+  assert.deepEqual(parse(csv(frames)), frames);
+});
